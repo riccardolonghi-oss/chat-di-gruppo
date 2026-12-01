@@ -17,7 +17,7 @@ public class server {
 
     public static void main(String[] args)throws Exception {
         
-        ArrayList<Socket> s=new ArrayList<>();
+       ArrayList<Socket> s=new ArrayList<>();
         
        Accetta a=new Accetta(s);
        

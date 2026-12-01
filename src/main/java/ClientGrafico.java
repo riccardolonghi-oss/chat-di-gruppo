@@ -10,23 +10,30 @@
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-import java.util.Scanner;
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
+import java.io.*;
+import java.nio.file.Files;
 
 public class ClientGrafico extends javax.swing.JFrame {
     
-    
+    File f;
+    messaggio m; 
+    Socket s;
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ClientGrafico.class.getName());
 
     /**
      * Creates new form ClientGrafico
      */
-    public ClientGrafico() throws Exception{
+    public ClientGrafico(){
         initComponents();
-        
-        Socket sock=new Socket("127.0.0.1", 1234);
-        
-        Scanner s=new Scanner(System.in);
+        try{
+            s=new Socket("127.0.0.1", 1234);
+        }
+        catch(Exception e){
+            System.out.println("errore nella connessione");
+        }
     }
 
     /**
@@ -38,21 +45,90 @@ public class ClientGrafico extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        msgTXT = new javax.swing.JTextField();
+        insBTN = new javax.swing.JButton();
+        inviaBTN = new javax.swing.JButton();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        jTextArea1 = new javax.swing.JTextArea();
+
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+
+        insBTN.setText("inserisci file");
+        insBTN.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                insBTNActionPerformed(evt);
+            }
+        });
+
+        inviaBTN.setText("invia");
+        inviaBTN.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                inviaBTNActionPerformed(evt);
+            }
+        });
+
+        jTextArea1.setEditable(false);
+        jTextArea1.setColumns(20);
+        jTextArea1.setRows(5);
+        jScrollPane2.setViewportView(jTextArea1);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(msgTXT, javax.swing.GroupLayout.PREFERRED_SIZE, 673, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addComponent(insBTN)
+                .addGap(18, 18, 18)
+                .addComponent(inviaBTN)
+                .addGap(0, 38, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(jScrollPane2)
+                .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 445, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(msgTXT, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(insBTN)
+                    .addComponent(inviaBTN))
+                .addGap(0, 51, Short.MAX_VALUE))
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void inviaBTNActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_inviaBTNActionPerformed
+        
+    }//GEN-LAST:event_inviaBTNActionPerformed
+
+    private void insBTNActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_insBTNActionPerformed
+        
+        JFileChooser j=new JFileChooser();
+        int risultato=j.showOpenDialog(null);
+        
+        if(risultato==JFileChooser.APPROVE_OPTION){
+            
+            f=j.getSelectedFile();
+            
+            if (f.length() > 10 * 1024 * 1024) {   // ricordati di aumentare quando provi su altri pc
+            JOptionPane.showMessageDialog(this, "File troppo grande");
+            }
+            
+            try{
+                byte[] dati = Files.readAllBytes(f.toPath());
+                m = new messaggio(s.getLocalAddress().getHostAddress(), f.getName(), dati);
+            }
+            catch(Exception e){
+                System.out.println("impossibile leggere il file");
+            }
+        }
+        
+    }//GEN-LAST:event_insBTNActionPerformed
 
     /**
      * @param args the command line arguments
@@ -80,5 +156,10 @@ public class ClientGrafico extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton insBTN;
+    private javax.swing.JButton inviaBTN;
+    private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JTextArea jTextArea1;
+    private javax.swing.JTextField msgTXT;
     // End of variables declaration//GEN-END:variables
 }
