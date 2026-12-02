@@ -1,12 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
-
-/**
- *
- * @author Pc di Longhi
- */
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
@@ -18,8 +9,10 @@ import java.nio.file.Files;
 public class ClientGrafico extends javax.swing.JFrame {
     
     File f;
-    messaggio m; 
+    Messaggio m; 
+    byte[] dati;
     Socket s;
+    ObjectOutputStream out;
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ClientGrafico.class.getName());
 
@@ -28,11 +21,39 @@ public class ClientGrafico extends javax.swing.JFrame {
      */
     public ClientGrafico(){
         initComponents();
-        try{
-            s=new Socket("127.0.0.1", 1234);
-        }
-        catch(Exception e){
-            System.out.println("errore nella connessione");
+        try {
+            s = new Socket("127.0.0.1", 1234);
+            out = new ObjectOutputStream(s.getOutputStream());
+            out.flush();
+
+            new Thread(() -> {
+                try {
+                    while (true) {
+                        // il server crea un nuovo stream a ogni invio,
+                        // quindi qui ne creo uno nuovo a ogni lettura
+                        ObjectInputStream in = new ObjectInputStream(s.getInputStream());
+                        Messaggio ric = (Messaggio) in.readObject();
+
+                        String riga = ric.getMittente() + ": " + ric.getMessaggio() + "\n";
+
+                        if (ric.getFile() != null) {
+                            File cartella = new File("ricevuti");
+                            cartella.mkdirs();
+                            Files.write(new File(cartella, ric.getNome()).toPath(), ric.getFile());
+                            riga += "   [file ricevuto: " + ric.getNome() + " -> cartella ricevuti]\n";
+                        }
+
+                        String daMostrare = riga;
+                        javax.swing.SwingUtilities.invokeLater(() -> finestra_ricezione.append(daMostrare));
+                    }
+                } catch (Exception e) {
+                    javax.swing.SwingUtilities.invokeLater(()
+                            -> finestra_ricezione.append("Connessione chiusa\n"));
+                }
+            }).start();
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "errore nella connessione");
         }
     }
 
@@ -49,7 +70,7 @@ public class ClientGrafico extends javax.swing.JFrame {
         insBTN = new javax.swing.JButton();
         inviaBTN = new javax.swing.JButton();
         jScrollPane2 = new javax.swing.JScrollPane();
-        jTextArea1 = new javax.swing.JTextArea();
+        finestra_ricezione = new javax.swing.JTextArea();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
@@ -67,10 +88,10 @@ public class ClientGrafico extends javax.swing.JFrame {
             }
         });
 
-        jTextArea1.setEditable(false);
-        jTextArea1.setColumns(20);
-        jTextArea1.setRows(5);
-        jScrollPane2.setViewportView(jTextArea1);
+        finestra_ricezione.setEditable(false);
+        finestra_ricezione.setColumns(20);
+        finestra_ricezione.setRows(5);
+        jScrollPane2.setViewportView(finestra_ricezione);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -103,7 +124,19 @@ public class ClientGrafico extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void inviaBTNActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_inviaBTNActionPerformed
-        
+        String testo = msgTXT.getText().trim();
+        if ((testo.isEmpty() && dati == null) || out == null) return;
+
+        try {
+            String nomeFile = (f != null) ? f.getName() : null;
+            out.writeObject(new Messaggio(s.getLocalAddress().getHostAddress(), testo, nomeFile, dati));
+            out.flush();
+            msgTXT.setText("");
+            f = null;       // il file vale solo per questo invio
+            dati = null;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Invio fallito");
+        }
     }//GEN-LAST:event_inviaBTNActionPerformed
 
     private void insBTNActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_insBTNActionPerformed
@@ -113,17 +146,18 @@ public class ClientGrafico extends javax.swing.JFrame {
         
         if(risultato==JFileChooser.APPROVE_OPTION){
             
-            f=j.getSelectedFile();
+            File scelto = j.getSelectedFile();
             
-            if (f.length() > 10 * 1024 * 1024) {   // ricordati di aumentare quando provi su altri pc
-            JOptionPane.showMessageDialog(this, "File troppo grande");
+            if (scelto.length() > 10 * 1024 * 1024) {   // ricordati di aumentare quando provi su altri pc
+                JOptionPane.showMessageDialog(this, "File troppo grande");
+                return;
             }
             
-            try{
-                byte[] dati = Files.readAllBytes(f.toPath());
-                m = new messaggio(s.getLocalAddress().getHostAddress(), f.getName(), dati);
-            }
-            catch(Exception e){
+            try {
+                dati = Files.readAllBytes(scelto.toPath());
+                f = scelto;
+                finestra_ricezione.append("File allegato: " + f.getName() + "\n");
+            }catch(Exception e){
                 System.out.println("impossibile leggere il file");
             }
         }
@@ -156,10 +190,10 @@ public class ClientGrafico extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JTextArea finestra_ricezione;
     private javax.swing.JButton insBTN;
     private javax.swing.JButton inviaBTN;
     private javax.swing.JScrollPane jScrollPane2;
-    private javax.swing.JTextArea jTextArea1;
     private javax.swing.JTextField msgTXT;
     // End of variables declaration//GEN-END:variables
 }
